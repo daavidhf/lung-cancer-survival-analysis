@@ -1,0 +1,25 @@
+"transition","term","chisq","df","p_value"
+"On study -> Progression","treat",42.23,1,8.118e-11
+"On study -> Progression","age",0.7587,1,0.3837
+"On study -> Progression","sex",3.119,1,0.07739
+"On study -> Progression","hist",0.3642,1,0.5462
+"On study -> Progression","ecog",4.513,1,0.03363
+"On study -> Progression","tobhx",0.6077,2,0.738
+"On study -> Progression","metsites",0.032,1,0.858
+"On study -> Progression","GLOBAL",46.74,8,1.721e-07
+"On study -> Death","treat",6.923,1,0.008509
+"On study -> Death","age",3.45,1,0.06327
+"On study -> Death","sex",0.4545,1,0.5002
+"On study -> Death","hist",0.9327,1,0.3342
+"On study -> Death","ecog",2.169,1,0.1408
+"On study -> Death","tobhx",1.639,2,0.4405
+"On study -> Death","metsites",1.233e-05,1,0.9972
+"On study -> Death","GLOBAL",16.9,8,0.03114
+"Progression -> Death","treat",0.09987,1,0.752
+"Progression -> Death","age",0.002358,1,0.9613
+"Progression -> Death","sex",0.6707,1,0.4128
+"Progression -> Death","hist",0.7771,1,0.378
+"Progression -> Death","ecog",1.018,1,0.3129
+"Progression -> Death","tobhx",0.04509,2,0.9777
+"Progression -> Death","metsites",0.06115,1,0.8047
+"Progression -> Death","GLOBAL",2.754,8,0.9488

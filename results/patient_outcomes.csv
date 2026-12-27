@@ -1,0 +1,9 @@
+"outcome","treat","patients"
+"Death without progression","Docetaxel",85
+"Neither","Docetaxel",50
+"Progression, alive","Docetaxel",77
+"Progression, then death","Docetaxel",213
+"Death without progression","Atezolizumab",48
+"Neither","Atezolizumab",45
+"Progression, alive","Atezolizumab",109
+"Progression, then death","Atezolizumab",223

@@ -1,0 +1,25 @@
+"endpoint","term","hazard_ratio","lower","upper","p_value"
+"Overall survival","treatAtezolizumab",0.7058,0.598,0.8331,3.8e-05
+"Overall survival","age",1.005,0.9963,1.014,0.2529
+"Overall survival","sexMale",1.143,0.9489,1.377,0.1592
+"Overall survival","histSquamous",1.432,1.187,1.728,0.000174
+"Overall survival","ecog",1.729,1.443,2.072,3.081e-09
+"Overall survival","tobhxCurrent",0.9906,0.7213,1.361,0.9537
+"Overall survival","tobhxPrevious",1.095,0.8562,1.402,0.4685
+"Overall survival","metsites",1.195,1.127,1.266,1.943e-09
+"Progression-free survival","treatAtezolizumab",0.9199,0.7953,1.064,0.2604
+"Progression-free survival","age",0.9975,0.9899,1.005,0.5268
+"Progression-free survival","sexMale",1.121,0.9545,1.317,0.1636
+"Progression-free survival","histSquamous",1.239,1.044,1.47,0.01408
+"Progression-free survival","ecog",1.264,1.085,1.473,0.002637
+"Progression-free survival","tobhxCurrent",0.7395,0.5621,0.9728,0.03098
+"Progression-free survival","tobhxPrevious",0.8477,0.6903,1.041,0.1147
+"Progression-free survival","metsites",1.134,1.076,1.195,2.289e-06
+"Progression only","treatAtezolizumab",1.07,0.9117,1.256,0.4077
+"Progression only","age",0.9935,0.9852,1.002,0.1267
+"Progression only","sexMale",1.083,0.9082,1.292,0.374
+"Progression only","histSquamous",1.177,0.9727,1.424,0.09381
+"Progression only","ecog",1.132,0.959,1.336,0.1431
+"Progression only","tobhxCurrent",0.7605,0.5653,1.023,0.07048
+"Progression only","tobhxPrevious",0.8383,0.6706,1.048,0.1214
+"Progression only","metsites",1.119,1.056,1.185,0.0001386

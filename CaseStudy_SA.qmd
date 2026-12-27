@@ -1,0 +1,789 @@
+---
+title: "Non-small-cell Lung Cancer Randomised phase 3 Clinical Trial"
+subtitle: "Survival Analysis Case Study"
+author: "David Hidalgo Fàbregas"
+format: html
+---
+
+```{r}
+rm(list = ls())
+```
+
+```{r}
+library(tidyverse)
+library(ggplot2)
+library(survival)
+library(mstate)
+library(rms)
+```
+
+## 1. Data reading
+
+The data for this project come from a randomised phase 3 clinical trial with 850 enrolled non-small-cell lung cancer patients, who were 18 years or older, had measurable disease per Response Evaluation Criteria in Solid Tumors, and had an Eastern Cooperative Oncology Group (ECOG) performance status of 0 or 1. The data contains two times of interest:
+
+* **Progression-Free Survival (PFS):** Length of time during and after the treatment of a disease, such as cancer, that a patient lives with the disease but it does not get worse. In a clinical trial, measuring the progression-free survival is one way to see how well a new treatment works.
+
+* **Overall Survival (OS):** Length of time from either the date of diagnosis or the start of treatment for a disease, such as cancer, that patients diagnosed with the disease are still alive. In a clinical trial, measuring the overall survival is one way to see how well a new treatment works.
+
+Read the data with the R function `readRDS()`.
+
+```{r}
+df <- readRDS("data/Survival.rds")
+         
+str(df)
+```
+
+
+## 2. Data Exploring
+
+### 2.1. Global Summary
+
+Explore the data set in order to get familiar with the variables. For example, explore how many patients suffered disease progression or how many patients died with or without previous disease progression.
+
+```{r}
+summary(df)
+```
+#### How many patients experienced disease progression? (pfscens = 1)
+```{r}
+# Progression
+table(Progression = df$pfscens)
+prop.table(table(df$pfscens))*100
+```
+```{r}
+event_table <- table(Progression = df$pfscens, Death = df$oscens)
+addmargins(event_table)
+```
+
+#### How many patients died with or without prior disease progression? 
+
+We cross-referenced the progression indicator with the death indicator
+
+```{r}
+table(Progression = df$pfscens, Death = df$oscens)
+```
+
+### 2.2. Survival Times
+
+```{r}
+par(mfrow=c(1,2)) # Dividir el panel de gráficos en 1 fila y 2 columnas
+
+hist(df$pfs, main="Time distribution PFS", xlab="Months", col="skyblue", border="white")
+hist(df$os, main="Time distribution OS", xlab="Months", col="lightgreen", border="white")
+
+# Restaurar el panel de gráficos
+par(mfrow=c(1,1))
+```
+
+### 2.2. Categorical Variables
+
+```{r}
+table(Treatment = df$treat, Histology = df$hist)
+```
+```{r}
+table(Treatment = df$treat, ECOG = df$ecog)
+```
+```{r}
+table(Treatment = df$treat, Taobacco = df$tobhx)
+```
+
+### 2.3. Numerical Variables
+
+```{r}
+with(df, tapply(pfs, treat, summary))
+```
+
+```{r}
+with(df, tapply(os, treat, summary))
+```
+
+## 3. Statistical Analysis (for both PFS and OS)
+
+### 3.1. Kaplan-Meier method, median survival times and survival probabilities
+
+Use the Kaplan-Meier method to estimate the median survival times and the survival probabilities in different subgroups (women/men, both treatment groups, ...).
+
+#### Progression-Free Survival
+
+```{r}
+srem_pfs <- with(df, Surv(pfs, pfscens))
+svf_pfs <- survfit(srem_pfs ~ 1)
+svf_pfs
+```
+
+```{r}
+summary(svf_pfs, times = seq(4,36,4)) # same as times = seq(4, 36, 4)
+```
+**Median Survival time:**
+```{r}
+summary(svf_pfs)$table["median"]
+```
+**Time probability when t=???**
+```{r}
+summary(svf_pfs, times = 4)
+```
+
+**PFS Survival function among treatment:**
+
+```{r}
+svf_pfs2t <- survfit(srem_pfs ~ treat, df)
+svf_pfs2t
+```
+
+#### Overall Survival
+
+```{r}
+srem_os <- with(df, Surv(os, oscens))
+svf_os <- survfit(srem_os ~ 1)
+svf_os
+```
+```{r}
+summary(svf_os, times = seq(4,36,4)) # same as times = seq(4, 36, 4)
+```
+**Median Survival time:**
+
+```{r}
+summary(svf_os)$table["median"]
+```
+
+**Time probability when t=???**
+
+```{r}
+summary(svf_os, times = 6)
+```
+
+**PFS Survival function among treatment:**
+
+```{r}
+svf_os2t <- survfit(srem_os ~ treat, df)
+svf_os2t
+```
+
+### 3.2. Plot Kaplan-Meier estimates for all categorical variablese.
+
+Plot the Kaplan-Meier estimates of the survival functions for all categorical variables.
+
+#### Progression-Free Survival
+
+```{r}
+plot(svf_pfs, lwd = 2, xlab = "months", ylab = expression(bolditalic(hat(S)(t))))
+title("Progression-Free Survival function")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_pfs, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_pfs, rmean = 10)
+```
+
+**PFS Survival analysis among Treatment:**
+```{r}
+svf_pfs2treat <- survfit(srem_pfs ~ treat, df)
+plot(svf_pfs2treat, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to treatment")
+legend("topright", levels(df$treat), title = "Treatment", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_pfs2treat, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_pfs2treat, rmean = 10)
+```
+
+**PFS Survival analysis among Sex:**
+```{r}
+svf_pfs2sex <- survfit(srem_pfs ~ sex, df)
+plot(svf_pfs2sex, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to Sex")
+legend("topright", levels(df$sex), title = "Sex", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_pfs2sex, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_pfs2sex, rmean = 10)
+```
+
+**PFS Survival analysis among hist:**
+```{r}
+svf_pfs2hist <- survfit(srem_pfs ~ hist, df)
+plot(svf_pfs2hist, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to Histology")
+legend("topright", levels(df$hist), title = "Histology", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_pfs2hist, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_pfs2hist, rmean = 10)
+```
+
+**PFS Survival analysis among ECOG:**
+```{r}
+svf_pfs2ecog <- survfit(srem_pfs ~ ecog, df)
+plot(svf_pfs2ecog, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to ECOG")
+legend("topright", legend=unique(df$ecog), title = "ECOG", bty = "n", col = 3:4, lty = 1:2, lwd = )
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_pfs2ecog, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_pfs2ecog, rmean = 10)
+```
+
+**PFS Survival analysis among tobacco:**
+```{r}
+svf_pfs2tobhx <- survfit(srem_pfs ~ tobhx, df)
+plot(svf_pfs2tobhx, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to Tobacco")
+legend("topright", levels(df$tobhx), title = "Tobacco", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_pfs2tobhx, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_pfs2tobhx, rmean = 10)
+```
+
+#### Overall Survival
+
+```{r}
+plot(svf_os, lwd = 2, xlab = "months", ylab = expression(bolditalic(hat(S)(t))))
+title("Overall Survival function")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_os, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_os, rmean = 10)
+```
+
+**OS Survival analysis among Treatment:**
+```{r}
+svf_os2sex <- survfit(srem_os ~ treat, df)
+plot(svf_os2sex, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("OS Survival Function according to Treatment")
+legend("topright", levels(df$treat), title = "Treatment", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_os2sex, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_os2sex, rmean = 10)
+```
+
+**OS Survival analysis among Sex:**
+```{r}
+svf_os2sex <- survfit(srem_os ~ sex, df)
+plot(svf_os2sex, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to Sex")
+legend("topright", levels(df$sex), title = "Sex", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_os2sex, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_os2sex, rmean = 10)
+```
+
+**PFS Survival analysis among hist:**
+```{r}
+svf_os2hist <- survfit(srem_os ~ hist, df)
+plot(svf_os2hist, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to Histology")
+legend("topright", levels(df$hist), title = "Histology", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_os2hist, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_os2hist, rmean = 10)
+```
+
+**PFS Survival analysis among ECOG:**
+```{r}
+svf_os2ecog <- survfit(srem_os ~ ecog, df)
+plot(svf_os2ecog, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to ECOG")
+legend("topright", legend=unique(df$ecog), title = "ECOG", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_os2ecog, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_os2ecog, rmean = 10)
+```
+
+**PFS Survival analysis among tobacco:**
+```{r}
+svf_os2tobhx <- survfit(srem_os ~ tobhx, df)
+plot(svf_os2tobhx, col = 3:4, conf.int = TRUE, lwd = 2, xlab = "Months", bty = "n", ylab = expression(bolditalic(hat(S)(t))), xaxs = "i", yaxs = "i")
+title("PFS Survival Function according to Tobacco")
+legend("topright", levels(df$tobhx), title = "Tobacco", bty = "n", col = 3:4, lty = 1:2, lwd = 3)
+```
+
+Estimated mean $\hat{E}(T)$ restricted to our data:
+
+```{r}
+print(svf_os2tobhx, rmean = "common")
+```
+
+Estimated mean $\hat{E}(T)$ restricted to 10 months:
+```{r}
+print(svf_os2tobhx, rmean = 10)
+```
+
+
+### 3.3. Fit Weibull regression models
+
+Fit Weibull regression models to identify possible risk factors of disease progression and death, respectively.
+
+#### Progression-Free Survival
+
+```{r}
+weimod_pfs <- survreg(srem_pfs ~ age + sex + hist + ecog + tobhx + metsites + treat, 
+                      data = df, dist = "weibull")
+summary(weimod_pfs)
+```
+
+**Coefficients:**
+```{r}
+weimod_pfs$coefficients
+```
+
+In this model, the variables that actually have a significant impact on time to progression are:
+
+- **Histology (histSquamous):** It has a p-value of 0.020 and a negative coefficient of -0.22008. Squamous histology accelerates time to progression compared to non-squamous histology (which is the reference). In other words, patients with squamous tumors progress more rapidly.
+
+- **Smoking (tobhxCurrent):** It has a p-value of 0.029 and a positive coefficient of 0.32236. Being a current smoker prolongs progression-free time compared to those who have never smoked (the reference category in your model). (Note: Although this may seem counterintuitive clinically, this is mathematically what the data from this particular trial reflect.)
+
+- **Metastatic sites (metsites):** It has a highly significant p-value of 6.9e-06 and a negative coefficient of -0.12718. For each additional metastatic site, time to progression is significantly accelerated. The higher the tumor burden, the sooner progression occurs.
+
+**Scale:**
+```{r}
+scale_pfs <- weimod_pfs$scale
+scale_pfs
+```
+
+- **Scale:**
+  - If Scale = 1 (or very close to 1): The risk of progression remains constant over time. This means that the Weibull distribution mathematically becomes an exponential distribution.
+
+  - If Scale < 1: The risk of progression increases as time passes. The more time that elapses, the more likely the patient is to experience the event.
+
+  - If Scale > 1: The risk of progression decreases over time (for example, patients who survive the first few months have an increasingly lower risk of progression).
+
+**Hazard Ratio (HR):**
+$HR = e^{\frac{-\gamma Z}{\sigma}}$
+```{r}
+HR_pfs <- with(weimod_pfs, exp(-coef(weimod_pfs) / scale_pfs))
+HR_pfs
+```
+Current smokers are at 0.72 times higher risk that the event will occur within the next instant (short time).
+
+Continuous Hazard Ratios:
+```{r}
+HRage5 <- with(weimod_pfs, exp(-5*coef(weimod_pfs)[2] / scale_pfs))
+HRage5
+```
+
+This is the hazard ratio associated to an age difference of 5 years.
+
+**Acceleration Factor:**
+$AF = e^{-\gamma Z}$
+```{r}
+# Calcular los Time Ratios (exponencial de los coeficientes)
+AFs <- exp(-coef(weimod_pfs))
+AFs
+```
+The median survival time of non-smokers is 0.72 times the median survival time of current smokers.
+
+AF stage 1 vs stage 2:
+```{r}
+AF_currentvsPrevious <- exp(-coef(weimod_pfs)[6])/exp(-coef(weimod_pfs)[7])
+AF_currentvsPrevious
+```
+The median survival time of previous smokers is 0.89 times the median survival time of current smokers.
+
+#### Overall Survival
+
+```{r}
+weimod_os <- survreg(srem_os ~ age + sex + hist + ecog + tobhx + metsites + treat, 
+                      data = df, dist = "weibull")
+summary(weimod_os)
+```
+- **Histology (histSquamous):** ($\gamma = -0.31393$, $p < 0.001$).
+  - AF: $e^{-(-0.31393)} = \mathbf{1.37}$. Time to death is accelerated by a factor of 1.37 in squamous histology.
+  - HR: $e^{\frac{0.31393}{0.846}} = \mathbf{1.45}$. They have a 45% higher risk of death. 
+
+- **Performance status (ECOG):** ($\gamma = -0.47028$, $p < 0.001$).
+  - AF: $e^{-(-0.47028)} = \mathbf{1.60}$. A poorer baseline condition accelerates death by a factor of 1.6.
+  - HR: $e^{\frac{0.47028}{0.846}} = \mathbf{1.74}$. They have a 74% higher risk of death.
+  
+- **Metastatic sites (metsites):** ($\gamma = -0.15140$, $p < 0.001$).
+  - AF: $e^{-(-0.15140)} = \mathbf{1.16}$. For each additional metastasis, the time to death is accelerated by 16%.
+  - HR: $e^{\frac{0.15140}{0.846}} = \mathbf{1.20}$. The risk of death increases by 20% for each new metastasis. 
+  
+- **Treatment (treatAtezolizumab):** ($\gamma = 0.30399$, $p < 0.001$). Note here that the coefficient is positive!
+  - AF: $e^{-0.30399} = \mathbf{0.74}$. Since it is less than 1, this indicates a deceleration. It delays the time to death. If we calculate the time multiplier ($e^{0.30399}$), survival time is 1.35 times longer.
+  - HR: $e^{\frac{-0.30399}{0.846}} = \mathbf{0.70}$. Immunotherapy reduces the risk of death by 30% compared to the control group.
+  
+**Coefficients:**
+```{r}
+weimod_os$coefficients
+```
+
+**Scale:**
+```{r}
+scale_os <- weimod_os$scale
+scale_os
+```
+
+- **Scale:**
+  - If Scale = 1 (or very close to 1): The risk of progression remains constant over time. This means that the Weibull distribution mathematically becomes an exponential distribution.
+
+  - If Scale < 1: The risk of progression increases as time passes. The more time that elapses, the more likely the patient is to experience the event.
+
+  - If Scale > 1: The risk of progression decreases over time (for example, patients who survive the first few months have an increasingly lower risk of progression).
+
+**Hazard Ratio (HR):**
+$HR = e^{\frac{-\gamma Z}{\sigma}}$
+```{r}
+HR_pfs <- with(weimod_os, exp(-coef(weimod_os) / scale_os))
+HR_pfs
+```
+Current smokers are at 0.99 times higher risk that the event will occur within the next instant (short time).
+
+Continuous Hazard Ratios:
+```{r}
+HRage5 <- with(weimod_os, exp(-5*coef(weimod_os)[2] / scale_os))
+HRage5
+```
+This is the hazard ratio associated to an age difference of 5 years.
+
+**Acceleration Factor:**
+$AF = e^{-\gamma Z}$
+```{r}
+# Calcular los Time Ratios (exponencial de los coeficientes)
+AFs <- exp(-coef(weimod_os))
+AFs
+```
+
+The median survival time of non-smokers is 0.99 times the median survival time of current smokers.
+
+AF stage 1 vs stage 2:
+```{r}
+AF_currentvsPrevious <- exp(-coef(weimod_os)[6])/exp(-coef(weimod_os)[7])
+AF_currentvsPrevious
+```
+The median survival time of previous smokers is 0.91 times the median survival time of current smokers.
+
+
+#### Residuals
+
+**PFS Function**
+```{r}
+weimod_pfs_pred <- predict(weimod_pfs, type = "linear")
+resids_pfs <- (log(df$pfs) - weimod_pfs_pred) / weimod_pfs$scale
+
+survgumb <- function(x) {
+  return(exp(-exp(x)))
+}
+
+par(font = 2, font.lab = 4, font.axis = 2, las = 1, oma = c(0, 0, 1, 0), mar = c(5, 5, 4, 2))
+plot(survfit(Surv(resids_pfs, df$pfscens) ~ 1), xlab = "Months", lwd = 3, ylab = expression(bold(hat(S)(t))), yaxs = "i")
+title("Residuals of the PFS Weibull regression model")
+
+curve(survgumb(x), from = min(resids_pfs), to = max(resids_pfs), col = 2, lwd = 3, add = TRUE)
+legend("bottomleft", c("KM estimate", "95% - CI", "Stand. Extreme Value Distribution"), col = c(1, 1, 2), lty = c(1, 2, 1), lwd = 3, bty = "n")
+```
+
+**OS Function**
+```{r}
+weimod_os_pred <- predict(weimod_os, type = "linear")
+resids_os <- (log(df$os) - weimod_os_pred) / weimod_os$scale
+
+survgumb <- function(x) {
+  return(exp(-exp(x)))
+}
+
+par(font = 2, font.lab = 4, font.axis = 2, las = 1, oma = c(0, 0, 1, 0), mar = c(5, 5, 4, 2))
+plot(survfit(Surv(resids_os, df$oscens) ~ 1), xlab = "Months", lwd = 3, ylab = expression(bold(hat(S)(t))), yaxs = "i")
+title("Residuals of the OS Weibull regression model")
+
+curve(survgumb(x), from = min(resids_os), to = max(resids_os), col = 2, lwd = 3, add = TRUE)
+legend("bottomleft", c("KM estimate", "95% - CI", "Stand. Extreme Value Distribution"), col = c(1, 1, 2), lty = c(1, 2, 1), lwd = 3, bty = "n")
+```
+
+### 3.4. Fit Cox regression models
+
+Fit Cox regression models to identify possible risk factors of disease progression and death, respectively.
+
+#### Progression-Free Survival
+
+```{r}
+# Modelo Cox para PFS
+cox_pfs <- coxph(srem_pfs ~ age + sex + hist + ecog + tobhx + metsites + treat, 
+                 data = df)
+summary(cox_pfs) # exp(coef) te dará los Hazard Ratios
+```
+Negatives coefficients indicate on average less instantaneous progression risk as compared to default value of the variable.
+
+**Hazar Ratios:**
+
+```{r}
+HR_tobhxCurrent <- exp(cox_pfs$coefficients["tobhxCurrent"])
+HR_men <- exp(cox_pfs$coefficients["sexMale"])
+HR_tobhxCurrent_men <- HR_tobhxCurrent*HR_men
+HR_tobhxCurrent_men
+```
+
+HR associated with a current smoker men: 0.8238 
+
+**Check the proportional hazards assumption:**
+
+```{r}
+# Comprobación de la asunción de riesgos proporcionales
+zph_pfs <- cox.zph(cox_pfs)
+print(zph_pfs) # Los p-valores > 0.05 indican que se cumple la asunción
+plot(zph_pfs)  # Las curvas deberían ser aproximadamente horizontales
+```
+We do not want to reject the null hypothesis (p>0.05). It holds to all except treatment.  
+**Assumption does not hold.**
+
+#### Overall Survival
+
+```{r}
+# Modelo Cox para OS
+cox_os <- coxph(srem_os ~ age + sex + hist + ecog + tobhx + metsites + treat, 
+                data = df)
+summary(cox_os)
+```
+
+**Hazard Ratios:**
+
+```{r}
+HR_tobhxCurrent <- exp(cox_os$coefficients["tobhxCurrent"])
+HR_men <- exp(cox_os$coefficients["sexMale"])
+HR_tobhxCurrent_men <- HR_tobhxCurrent*HR_men
+HR_tobhxCurrent_men
+```
+
+HR associated with a current smoker men: 1.13
+
+**Check the proportional hazards assumption:**
+
+```{r}
+# Comprobación de la asunción de riesgos proporcionales
+zph_os <- cox.zph(cox_os)
+print(zph_os) # Los p-valores > 0.05 indican que se cumple la asunción
+plot(zph_os)  # Las curvas deberían ser aproximadamente horizontales
+```
+We do not want to reject the null hypothesis (p>0.05). It holds to all except ECOG.
+
+#### Are the predictive variables included in both models the same?
+
+While for the Progression-Free Survival COX model, only metsites is statistically significant, for the Overall Survival COX model, hist, ECOG and treatment are also statistically significant (appart from metsites).
+
+
+### 3.5. Fit a Multi-State model
+
+Fit a Multi-State model with the states:
+
+* Cancer treatment (1)
+* Progression (2)
+* Death (3)
+
+Transitions:
+
+* $1 \to 2$
+* $1 \to 3$
+* $2 \to 3$
+
+```{r}
+# Definir la matriz de transición
+tmat <- transMat(x = list(c(2, 3), c(3), c()), names = c("Treatment", "Progression", "Death"))
+print(tmat)
+
+# Preparar los datos a formato largo (usando msprep)
+df_ms <- msprep(data = df, trans = tmat,
+                time = c(NA, "pfs", "os"),
+                status = c(NA, "pfscens", "oscens"),
+                keep = c("treat", "sex", "age", "hist", "ecog", "tobhx", "metsites"))
+head(df_ms)
+```
+**Some patients:**
+```{r}
+subset(df_ms, id %in% c(1, 2, 16, 21))
+```
+**Transition frequencies:**
+```{r}
+round(events(df_ms)$Proportions, 3)
+```
+
+#### Use the model to non-parametrically estimate the transition probabilities in both treatment groups.
+
+**Docetaxel:**
+```{r}
+df_docetaxel <- subset(df_ms, treat == "Docetaxel")
+cox_docetaxel <- coxph(Surv(Tstart, Tstop, status) ~ strata(trans), data = df_docetaxel)
+
+msf_docetaxel <- msfit(cox_docetaxel, vartype = "greenwood", trans = tmat)
+prob_docetaxel <- probtrans(msf_docetaxel,
+                            predt = 0, # time prediction start point. If 1, starting from 1 month
+                            method = "greenwood")
+summary(prob_docetaxel, from = 1) # estimation of transition probabilities from time = 0 from state 1
+
+plot(prob_docetaxel)
+title("Treatment: Docetaxel")
+```
+
+```{r}
+plot(prob_docetaxel, xlab = "Years since cancer remission", type = "single",
+col = c("green", "red", "grey"), lwd = 3)
+title("Treatment: Docetaxel")
+```
+
+**Atezolizumab:**
+```{r}
+df_atezo <- subset(df_ms, treat == "Atezolizumab")
+cox_atezo <- coxph(Surv(Tstart, Tstop, status) ~ strata(trans), data = df_atezo)
+
+msf_atezo <- msfit(cox_atezo, vartype = "greenwood", trans = tmat)
+prob_atezo <- probtrans(msf_atezo,
+                        predt = 0, # time prediction start point. If 1, starting from 1 month
+                        method = "greenwood")
+summary(prob_atezo, from = 1) # estimation of transition probabilities from time = 0 from state 1
+
+plot(prob_atezo)
+title("Treatment: Atezolizumab")
+```
+
+
+```{r}
+plot(prob_atezo, xlab = "Years since cancer remission", type = "single",
+col = c("green", "red", "grey"), lwd = 3)
+title("Treatment: Atezolizumab")
+```
+
+#### Fit transition-specific Cox models to compare both treatments.
+
+```{r}
+source("Rfunction_report.R")
+```
+
+
+
+**Docetaxel:**
+
+Transition 1: Treatment -> Progression:
+```{r}
+{
+  report("Transition: Treatment --> Progression", "underlined", "=")
+  print(summary(coxph(Surv(Tstart, Tstop, status) ~ age + sex + hist + ecog + tobhx + metsites,
+                      subset(df_docetaxel, trans == 1))), signif.stars = TRUE)
+}
+```
+
+Transition 2: Progression -> Death:
+```{r}
+{
+  report("Transition: Progression --> Deatch", "underlined", "=")
+  print(summary(coxph(Surv(Tstart, Tstop, status) ~ age + sex + hist + ecog + tobhx + metsites,
+                      subset(df_docetaxel, trans == 2))), signif.stars = TRUE)
+}
+```
+
+Transition 3: Treatment -> Death:
+```{r}
+{
+  report("Transition: Progression --> Deatch", "underlined", "=")
+  print(summary(coxph(Surv(Tstart, Tstop, status) ~ age + sex + hist + ecog + tobhx + metsites,
+                      subset(df_docetaxel, trans == 3))), signif.stars = TRUE)
+}
+```
+
+**Atezolizumab:**
+
+Transition 1: Treatment -> Progression:
+```{r}
+{
+  report("Transition: Treatment --> Progression", "underlined", "=")
+  print(summary(coxph(Surv(Tstart, Tstop, status) ~ age + sex + hist + ecog + tobhx + metsites,
+                      subset(df_atezo, trans == 1))), signif.stars = TRUE)
+}
+```
+
+Transition 2: Progression -> Death:
+```{r}
+{
+  report("Transition: Progression --> Deatch", "underlined", "=")
+  print(summary(coxph(Surv(Tstart, Tstop, status) ~ age + sex + hist + ecog + tobhx + metsites,
+                      subset(df_atezo, trans == 2))), signif.stars = TRUE)
+}
+```
+
+Transition 3: Treatment -> Death:
+```{r}
+{
+  report("Transition: Progression --> Deatch", "underlined", "=")
+  print(summary(coxph(Surv(Tstart, Tstop, status) ~ age + sex + hist + ecog + tobhx + metsites,
+                      subset(df_atezo, trans == 3))), signif.stars = TRUE)
+}
+```
+
+#### Carry out these analyses with both the R package `mstate` and the web application [MSMpred](https://www.grbio.eu/pubs/MSMpred2/)

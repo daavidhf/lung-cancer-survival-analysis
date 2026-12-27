@@ -5,6 +5,10 @@ data/
 *.rda
 *.csv
 *.xlsx
+!results/*.csv
+
+# Output of the synthetic-data run
+output/
 
 # Rendered documents can embed patient rows
 *.html

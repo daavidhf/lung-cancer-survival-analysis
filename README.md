@@ -32,8 +32,7 @@ Individual case study for the **Advanced Health Data Analysis** course, MSc in H
 ![Probability of being on study, alive after progression, or dead, by treatment arm](figures/state_probabilities.png)
 
 Hazard ratios are adjusted for age, sex, histology, ECOG, smoking history and number of metastatic sites.
-The full analysis, with code, tables and plots, is in the
-[**notebook**](notebooks/survival_analysis.ipynb).
+All tables are in [`results/`](results).
 
 ## Methods
 
@@ -71,7 +70,8 @@ the published primary analysis of **OAK** (NCT02008227; Rittmeyer et al., 2017).
 
 ## Changes since the course submission
 
-The code was reorganized, and three points were corrected:
+[`CaseStudy_SA.qmd`](CaseStudy_SA.qmd) is the original course submission, unchanged. In the current code, which
+produces the results above, three points were corrected:
 
 - Progression-free survival now includes deaths without progression, which were censored before.
 - The labels of the On study → Death and Progression → Death models were swapped.
@@ -103,12 +103,12 @@ The code expects a data frame saved as `data/Survival.rds` (ignored by Git), wit
 
 ```bash
 # install.packages(c("survival", "mstate", "ggplot2"))
-jupyter notebook notebooks/survival_analysis.ipynb   # needs the R kernel (IRkernel)
+Rscript run_analysis.R data/Survival.rds   # writes results/ and figures/
+Rscript run_analysis.R --synthetic         # invented patients, writes output/synthetic/
 Rscript tests/test_analysis.R
 ```
 
-Without `data/Survival.rds`, the notebook runs on invented patients, so the whole analysis can be tried. Those
-results have no clinical meaning. The helper functions are in `R/`.
+The synthetic option runs the whole analysis without the trial data. Its results have no clinical meaning.
 
 ## References
 
