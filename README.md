@@ -32,7 +32,8 @@ Individual case study for the **Advanced Health Data Analysis** course, MSc in H
 ![Probability of being on study, alive after progression, or dead, by treatment arm](figures/state_probabilities.png)
 
 Hazard ratios are adjusted for age, sex, histology, ECOG, smoking history and number of metastatic sites.
-All tables are in [`results/`](results).
+The full analysis, with code, tables and plots, is in the
+[**notebook**](notebooks/survival_analysis.ipynb).
 
 ## Methods
 
@@ -102,12 +103,12 @@ The code expects a data frame saved as `data/Survival.rds` (ignored by Git), wit
 
 ```bash
 # install.packages(c("survival", "mstate", "ggplot2"))
-Rscript run_analysis.R data/Survival.rds   # writes results/ and figures/
-Rscript run_analysis.R --synthetic         # invented patients, writes output/synthetic/
+jupyter notebook notebooks/survival_analysis.ipynb   # needs the R kernel (IRkernel)
 Rscript tests/test_analysis.R
 ```
 
-The synthetic option runs the whole analysis without the trial data. Its results have no clinical meaning.
+Without `data/Survival.rds`, the notebook runs on invented patients, so the whole analysis can be tried. Those
+results have no clinical meaning. The helper functions are in `R/`.
 
 ## References
 
