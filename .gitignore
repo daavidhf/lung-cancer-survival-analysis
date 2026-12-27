@@ -1,0 +1,23 @@
+# Patient-level data never goes in this repository
+data/
+*.rds
+*.RData
+*.rda
+*.csv
+*.xlsx
+!results/*.csv
+
+# Output of the synthetic-data run
+output/
+
+# Rendered documents can embed patient rows
+*.html
+*.pdf
+*_files/
+*_cache/
+
+# Local files
+.Rhistory
+.Rproj.user/
+.DS_Store
+Rplots.pdf
