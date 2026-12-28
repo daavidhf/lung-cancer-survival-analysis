@@ -1,10 +1,9 @@
-# Survival and Multi-State Analysis of a Phase 3 Lung Cancer Trial
+# Survival and multi-state analysis of a phase 3 lung cancer trial
 
 Does atezolizumab extend survival compared with docetaxel in previously treated non-small-cell lung
-cancer, and at which point of the disease does the difference appear? An analysis in R of 850
-randomized patients with Kaplan-Meier, Cox, Weibull and multi-state models.
-
-Individual case study for the **Advanced Health Data Analysis** course, MSc in Health Data Science (URV).
+cancer, and at which point of the disease does the difference appear? I looked for the answer in the data of 850
+randomized patients, using Kaplan-Meier, Cox, Weibull and multi-state models in R. It was my case study for the
+**Advanced Health Data Analysis** course of the MSc in Health Data Science (URV).
 
 ## Key results
 
@@ -15,13 +14,15 @@ Individual case study for the **Advanced Health Data Analysis** course, MSc in H
 | Median overall survival | 13.8 months | 9.6 months | 0.71 (0.60–0.83) |
 | Median progression-free survival | 2.8 months | 4.0 months | 0.92 (0.80–1.06) |
 
-- **Overall survival** was longer with atezolizumab. ECOG 1, squamous histology and more metastatic
-  sites were associated with shorter survival.
-- **Progression-free survival:** the curves cross at around 6 months. The proportional hazards
-  assumption fails for treatment (Schoenfeld test, p < 0.001), so the hazard ratio of 0.92 is an average that
-  hides an early disadvantage and a later advantage.
-- **Multi-state model:** the survival benefit does not come from delaying progression. It appears in
-  the two transitions that end in death:
+Patients on atezolizumab lived longer. ECOG 1, squamous histology and more metastatic sites were associated with
+shorter survival.
+
+Progression-free survival is harder to read, because the curves cross at around 6 months. The proportional hazards
+assumption fails for treatment (Schoenfeld test, p < 0.001), so the hazard ratio of 0.92 averages an early disadvantage
+and a later advantage.
+
+The multi-state model shows where the benefit is. Atezolizumab did not delay progression; the difference appears in the
+two transitions that end in death:
 
 | Transition | Events | Adjusted hazard ratio, atezolizumab vs. docetaxel (95% CI) |
 |---|---|---|
@@ -58,15 +59,15 @@ the published primary analysis of **OAK** (NCT02008227; Rittmeyer et al., 2017).
 
 ## Limitations
 
-- **Hazard ratios that change over time:** besides treatment in progression-free survival, the assumption fails for
-  ECOG in both endpoints and for treatment in the On study → Death transition. The Weibull model makes the same assumption, so
-  its treatment effect on progression-free survival should not be read on its own.
-- **After progression, the arms are no longer randomized groups.** The Progression → Death comparison only includes
-  patients who progressed, and it is not adjusted for later treatments.
-- **Markov assumption:** the state probabilities assume that the risk of death after progression does not depend on when
-  the patient progressed. This was not tested.
-- **Exploratory analysis:** p-values are not corrected for multiple comparisons, and PD-L1 expression is not
-  in the data.
+- The proportional hazards assumption also fails for ECOG in both endpoints and for treatment in the On study → Death
+  transition. The Weibull model makes the same assumption, so its treatment effect on progression-free survival should
+  not be read on its own.
+- The Progression → Death comparison only includes patients who progressed, so the arms are no longer randomized groups.
+  It is not adjusted for later treatments either.
+- The state probabilities assume that the risk of death after progression does not depend on when the patient progressed
+  (Markov assumption). I did not test this.
+- The analysis is exploratory: p-values are not corrected for multiple comparisons, and PD-L1 expression is not in the
+  data.
 
 ## Changes since the course submission
 
@@ -81,8 +82,8 @@ The overall survival results did not change.
 
 ## Data access
 
-**This repository contains no patient data**, only code and aggregate results. The data set was provided for the
-course and is not redistributed here. Patient-level data from OAK are published as Supplementary Table 8 of
+The data set was provided for the course, so I cannot share it: the repository only has code and aggregate results, with
+no patient data. Patient-level data from OAK are published as Supplementary Table 8 of
 [Gandara et al. (2018)](https://www.nature.com/articles/s41591-018-0134-3), under the publisher's terms.
 
 The code expects a data frame saved as `data/Survival.rds` (ignored by Git), with one row per patient:
@@ -108,7 +109,7 @@ Rscript run_analysis.R --synthetic         # invented patients, writes output/sy
 Rscript tests/test_analysis.R
 ```
 
-The synthetic option runs the whole analysis without the trial data. Its results have no clinical meaning.
+With `--synthetic` you can run the whole analysis without the trial data. Its results have no clinical meaning.
 
 ## References
 
